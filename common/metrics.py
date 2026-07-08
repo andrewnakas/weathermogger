@@ -150,28 +150,43 @@ def acc(pred: np.ndarray, target: np.ndarray,
 # Spectral divergence (ChaosBench SpecDiv)
 # ---------------------------------------------------------------------------
 
-def _radial_power_spectrum(field: np.ndarray) -> np.ndarray:
-    """Isotropic (radially binned) power spectrum of a 2D field."""
-    f = np.fft.fftshift(np.fft.fft2(field))
-    power = np.abs(f) ** 2
-    h, w = field.shape
-    cy, cx = h // 2, w // 2
-    y, x = np.indices((h, w))
-    r = np.sqrt((y - cy) ** 2 + (x - cx) ** 2).astype(int)
-    n_bins = r.max() + 1
-    spectrum = np.bincount(r.ravel(), weights=power.ravel(), minlength=n_bins)
-    counts = np.bincount(r.ravel(), minlength=n_bins)
-    return spectrum / np.maximum(counts, 1)
+def _binned_power_spectrum(field: np.ndarray, percentile: float):
+    """Isotropic power spectrum binned exactly like ChaosBench's
+    ``SpectralDiv`` in validation mode: radial wavenumber k from fftfreq
+    grids, unit-width bins on [0.5, k_max], then the top-(1-percentile)
+    fraction of bins. Empty bins yield NaN (ignored downstream), matching
+    the reference torch implementation."""
+    nx, ny = field.shape
+    kx = np.fft.fftfreq(nx) * nx
+    ky = np.fft.fftfreq(ny) * ny
+    kxg, kyg = np.meshgrid(kx, ky, indexing="ij")
+    k = np.sqrt(kxg ** 2 + kyg ** 2).ravel()
+    k_low, k_upp = 0.5, k.max()
+    n_bin = np.arange(k_low, k.max(), 1).size
+
+    power = np.abs(np.fft.fft2(field)) ** 2
+    weighted, _ = np.histogram(k, bins=n_bin, range=(k_low, k_upp),
+                               weights=power.ravel())
+    counts, _ = np.histogram(k, bins=n_bin, range=(k_low, k_upp))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        s_k = weighted / counts
+    return s_k[int(n_bin * percentile):]
 
 
 def spec_div(pred: np.ndarray, target: np.ndarray,
-             eps: float = 1e-12) -> float:
-    """Spectral divergence following ChaosBench: KL divergence between the
-    normalized radial power spectra of target and prediction,
-    ``sum p_true * log(p_true / p_pred)``. 0 iff the spectra match; large
-    when the prediction is blurred (missing high-wavenumber power)."""
-    s_pred = _radial_power_spectrum(np.asarray(pred, dtype=np.float64))
-    s_true = _radial_power_spectrum(np.asarray(target, dtype=np.float64))
-    p = s_pred / max(s_pred.sum(), eps)
-    q = s_true / max(s_true.sum(), eps)
-    return float(np.sum(q * np.log((q + eps) / (p + eps))))
+             percentile: float = 0.9) -> float:
+    """Spectral divergence, numpy port of ChaosBench's official
+    ``SpectralDiv`` (validation mode, default top-10% wavenumbers):
+    KL(target || pred) between the normalized high-wavenumber power
+    spectra. 0 iff the spectra match; large when the prediction is blurred
+    (missing high-wavenumber power). Parity-tested against the reference
+    torch implementation in common/tests/test_chaosbench_parity.py."""
+    s_pred = _binned_power_spectrum(np.asarray(pred, dtype=np.float64),
+                                    percentile)
+    s_true = _binned_power_spectrum(np.asarray(target, dtype=np.float64),
+                                    percentile)
+    p = s_pred / np.nansum(s_pred)
+    q = s_true / np.nansum(s_true)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        terms = q * np.log(np.maximum(q / p, 1e-9))
+    return float(np.nansum(terms))

@@ -8,9 +8,9 @@ official scoring code.
 
 | Benchmark | Task | Current SOTA to beat | Status |
 |---|---|---|---|
-| [SEVIR](https://sevir.mit.edu/) | Radar precipitation nowcasting | FlowCast (arXiv:2511.09731) — CSI-M / HSS-M / CRPS | Phase 0: scaffolding |
-| [ChaosBench](https://leap-stc.github.io/ChaosBench/) | Subseasonal-to-seasonal (15–44 day) prediction | Climatology + ECMWF S2S (data-driven baselines collapse to climatology) | Phase 0: scaffolding |
-| [Weather4cast](https://weather4cast.net/) | Satellite→rainfall transfer + downstream tasks | 2025 winners (space-time transformer, ConvGRU transfer) | Phase 0: scaffolding |
+| [SEVIR](https://sevir.mit.edu/) | Radar precipitation nowcasting | FlowCast (arXiv:2511.09731) — CSI-M / HSS-M / CRPS | Phase 1 ✅ harness validated on real data ([RESULTS.md](RESULTS.md)) |
+| [ChaosBench](https://leap-stc.github.io/ChaosBench/) | Subseasonal-to-seasonal (15–44 day) prediction | Climatology + ECMWF S2S (data-driven baselines collapse to climatology) | Phase 1 ✅ metric parity vs official code; data run needs ≥120 GB box |
+| [Weather4cast](https://weather4cast.net/) | Satellite→rainfall transfer + downstream tasks | 2025 winners (space-time transformer, ConvGRU transfer) | Blocked: needs account registration at weather4cast.net |
 
 Not targeted (compute out of reach at 1–8 GPUs): WeatherBench 2 headline
 scores (GenCast/GraphCast territory). See [RESEARCH.md](RESEARCH.md) for the

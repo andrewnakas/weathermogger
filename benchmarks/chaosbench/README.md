@@ -2,24 +2,42 @@
 
 Battle plan: [`plans/chaosbench.md`](../../plans/chaosbench.md).
 
-## Setup (Phase 1)
+## Phase 1 status
 
-We evaluate exclusively with the official ChaosBench code so numbers are
-directly comparable to the paper (arXiv:2402.00712):
+**Done here (no data needed):**
+- Official repo cloned to `third_party/ChaosBench` (gitignored):
+  `git clone https://github.com/leap-stc/ChaosBench third_party/ChaosBench`
+- **Metric parity proven**: our numpy `rmse`, `bias`, and `spec_div`
+  (`common/metrics.py`) match the official torch implementations in
+  `chaosbench/criterion.py` (`RMSE`, `Bias`, `SpectralDiv` validation mode,
+  top-10% wavenumbers) to float precision on identical inputs —
+  `common/tests/test_chaosbench_parity.py` (requires
+  `pip install torch torchist xskillscore` + the clone above).
 
+**Deferred to a machine with ≥120 GB free disk** (the hosted data is
+monolithic: `era5_chunks.tar.gz` ≈ 45 GB split + `climatology_chunks.tar.gz`
+≈ 9 GB on https://huggingface.co/datasets/LEAP/ChaosBench — no per-year
+files, so it cannot fit this 30 GB container):
+
+```bash
+# 1. data (once)
+huggingface-cli download LEAP/ChaosBench --repo-type dataset \
+    --include 'era5/*' 'climatology/*' --local-dir third_party/ChaosBench/data
+cat third_party/ChaosBench/data/era5/era5_chunks.tar.gz.* | tar xz -C third_party/ChaosBench/data
+cat third_party/ChaosBench/data/climatology/climatology_chunks.tar.gz.* | tar xz -C third_party/ChaosBench/data
+
+# 2. official climatology + persistence baselines (validates plumbing
+#    against the paper's Tables before any model work)
+cd third_party/ChaosBench
+python eval_iter.py --model_name climatology --eval_years 2022
+python eval_iter.py --model_name persistence --eval_years 2022
 ```
-git clone https://github.com/leap-stc/ChaosBench third_party/ChaosBench
-# follow its data download scripts (ERA5/LRA5/ORAS5 at 1.4°, ~few hundred GB)
-```
 
-Phase 1 deliverable: run the official eval on **climatology** and
-**persistence** and match the paper's baseline tables exactly — that
-validates our data plumbing before any model work.
+The official eval writes per-variable RMSE/Bias/ACC/SSIM/SpecDiv/SpecRes
+CSVs under `logs/` — those numbers must match the ChaosBench paper's
+climatology baselines before Phase 2 model claims.
 
-Phase 2 deliverable: climatology-anchored anomaly model (see battle plan),
-scored with `ChaosBench`'s eval on RMSE/ACC/SpecDiv, targeting: beat
-climatology RMSE at 15–30 day leads while keeping SpecDiv at
-climatology level.
-
-Our internal iteration metrics (`common/metrics.py`: rmse, acc, spec_div)
-are parity-tested but never the source of headline claims.
+Phase 2 (battle plan): climatology-anchored anomaly model conditioned on
+ocean/ice/land drivers; target = beat climatology RMSE at 15–30 day leads
+while holding SpecDiv at climatology level. Our parity-tested numpy metrics
+drive training iteration; headline numbers always come from `eval_iter.py`.

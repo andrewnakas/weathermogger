@@ -27,8 +27,8 @@ train = [
     "lightning>=2.2",
 ]
 
-[tool.setuptools]
-packages = ["common"]
+[tool.setuptools.packages.find]
+include = ["common*", "benchmarks*"]
 
 [tool.pytest.ini_options]
 testpaths = ["common/tests"]

@@ -42,6 +42,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dest", type=Path, default=Path("data/sevir"))
     ap.add_argument("--years", nargs="*", help="e.g. 2018 2019; default all")
+    ap.add_argument("--include", default=None,
+                    help="only download keys containing this substring "
+                         "(catalog is always included)")
     ap.add_argument("--dry-run", action="store_true",
                     help="list files and total size without downloading")
     args = ap.parse_args()
@@ -52,6 +55,8 @@ def main() -> None:
 
     s3 = boto3.client("s3", config=Config(signature_version=UNSIGNED))
     keys = list_keys(s3, args.years)
+    if args.include:
+        keys = [k for k in keys if args.include in k or k == CATALOG_KEY]
 
     total = 0
     for key in keys:

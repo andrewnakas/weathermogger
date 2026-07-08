@@ -2,7 +2,13 @@
 
 Battle plan: [`plans/weather4cast.md`](../../plans/weather4cast.md).
 
-## Setup (Phase 1)
+## Phase 1 status: BLOCKED on user action
+
+Data access requires registering an account and accepting the license at
+https://weather4cast.net/ — only the account owner can do this. Once
+registered, drop the data credentials/paths here and Phase 1 proceeds below.
+
+## Setup (Phase 1, once registered)
 
 1. Register at https://weather4cast.net/ for 2025-edition data access
    (SEVIRI satellite inputs + OPERA rainfall targets).
