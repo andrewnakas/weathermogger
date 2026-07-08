@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weathermogger"
+version = "0.1.0"
+description = "SOTA hunting on SEVIR, ChaosBench, and Weather4cast"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+]
+data = [
+    "h5py>=3.8",
+    "boto3>=1.28",
+    "xarray>=2023.1",
+    "netcdf4>=1.6",
+    "pandas>=2.0",
+]
+train = [
+    "torch>=2.2",
+    "lightning>=2.2",
+]
+
+[tool.setuptools]
+packages = ["common"]
+
+[tool.pytest.ini_options]
+testpaths = ["common/tests"]
