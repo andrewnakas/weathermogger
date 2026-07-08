@@ -37,7 +37,18 @@ The official eval writes per-variable RMSE/Bias/ACC/SSIM/SpecDiv/SpecRes
 CSVs under `logs/` — those numbers must match the ChaosBench paper's
 climatology baselines before Phase 2 model claims.
 
-Phase 2 (battle plan): climatology-anchored anomaly model conditioned on
-ocean/ice/land drivers; target = beat climatology RMSE at 15–30 day leads
-while holding SpecDiv at climatology level. Our parity-tested numpy metrics
-drive training iteration; headline numbers always come from `eval_iter.py`.
+## Phase 2 status
+
+Model implemented and unit-tested (`model.py`):
+- `AnomalyNet` — compact circular-padded residual CNN predicting
+  window-mean anomalies per lead window; **initializes exactly at
+  climatology** (zero head) so skill must be earned, never lost.
+- `SpectralNoiseEnsembler` — colors ensemble noise with the historical
+  anomaly spectrum; measured to repair a blurred mean's SpecDiv back to
+  the sampling floor (see "Metric intel" in `plans/chaosbench.md`).
+
+Deferred until the dataset is on disk (needs the ≥120 GB box, commands
+above): the training loop and zarr data adapter — they depend on the exact
+store schema, and we don't ship untested data plumbing. Our parity-tested
+numpy metrics drive training iteration; headline numbers always come from
+the official `eval_iter.py`.

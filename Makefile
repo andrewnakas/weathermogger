@@ -20,6 +20,26 @@ sevir-eval-persistence:
 
 sevir-eval-persistence-full: sevir-eval-persistence
 
+# Real training (GPU box, full train split). Stage 1 then stage 2.
+sevir-train-backbone:
+	python -m benchmarks.sevir.train --root data/sevir --split train \
+	    --stage backbone --steps 100000 --batch 8 --base 64 --device cuda
+sevir-train-flow:
+	python -m benchmarks.sevir.train --root data/sevir --split train \
+	    --stage flow --steps 200000 --batch 8 --base 64 --device cuda \
+	    --resume checkpoints/sevir_mogger.pt
+sevir-eval-model:
+	python -m benchmarks.sevir.train --root data/sevir --split test \
+	    --eval-only --resume checkpoints/sevir_mogger.pt --members 8
+
+# CPU plumbing check (tiny model, downsampled; NOT a result)
+sevir-smoke:
+	python -m benchmarks.sevir.train --root data/sevir --split test --smoke \
+	    --stage backbone --steps 150 --batch 4 --base 8 --downsample 4 --val-windows 12
+	python -m benchmarks.sevir.train --root data/sevir --split test --smoke \
+	    --stage flow --steps 100 --batch 4 --base 8 --downsample 4 \
+	    --val-windows 12 --resume checkpoints/sevir_mogger.pt --members 4
+
 # --- ChaosBench ---------------------------------------------------------------
 chaosbench-clone:
 	test -d third_party/ChaosBench || \

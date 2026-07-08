@@ -27,6 +27,30 @@ Interpretation:
   (+33 GB): `make sevir-download-full && make sevir-eval-persistence-full`
   on a box with ≥60 GB free.
 
+## SEVIR — Phase 2 model pipeline smoke (2026-07-08)
+
+`MoggerNowcaster` (SimVP-style backbone + flow-matching residual head,
+`benchmarks/sevir/model.py`) trained end to end on CPU as a plumbing check:
+tiny config (base=8, 4x downsample, 150 backbone + 100 flow steps) on the
+local slice. Backbone weighted-MSE EMA 0.26 → 0.09; checkpoint
+save/resume across stages works; 4-member flow ensembles feed the
+Phase-1-validated eval harness. **Smoke only — not a result** (test-split
+data, guarded by an explicit `--smoke` flag; training refuses test-split
+data without it).
+
+Real training is a two-command run on the GPU box (see
+`benchmarks/sevir/train.py` docstring / `make sevir-train-*`).
+
+## ChaosBench — Phase 2 model + metric intel (2026-07-08)
+
+`AnomalyNet` (climatology-anchored: zero-initialized head ⇒ starts exactly
+at climatology skill) and `SpectralNoiseEnsembler` implemented and tested.
+Measured on a synthetic red-spectrum bank with the parity-tested SpecDiv:
+blurred mean 0.63 vs same-process floor 0.055; noise-injected members
+0.059 — **the ensembler repairs the blur penalty to the sampling floor**,
+which is the core mechanism of our "win RMSE and SpecDiv simultaneously"
+strategy. Details: `plans/chaosbench.md` → "Metric intel".
+
 ## ChaosBench — Phase 1 metric parity (2026-07-08)
 
 `common/tests/test_chaosbench_parity.py`, our numpy metrics vs. official
